@@ -1,0 +1,101 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "credit_ops",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "telegram.notifications.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "telegram.notifications.retry.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "telegram.notifications.dead.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "telegram.notifications",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "telegram.notifications.dead.exchange",
+        "x-dead-letter-routing-key": "telegram.notifications.dead"
+      }
+    },
+    {
+      "name": "telegram.notifications.retry",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 60000,
+        "x-dead-letter-exchange": "telegram.notifications.exchange",
+        "x-dead-letter-routing-key": "telegram.notifications"
+      }
+    },
+    {
+      "name": "telegram.notifications.dead",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "telegram.notifications.exchange",
+      "vhost": "/",
+      "destination": "telegram.notifications",
+      "destination_type": "queue",
+      "routing_key": "telegram.notifications",
+      "arguments": {}
+    },
+    {
+      "source": "telegram.notifications.retry.exchange",
+      "vhost": "/",
+      "destination": "telegram.notifications.retry",
+      "destination_type": "queue",
+      "routing_key": "telegram.notifications.retry",
+      "arguments": {}
+    },
+    {
+      "source": "telegram.notifications.dead.exchange",
+      "vhost": "/",
+      "destination": "telegram.notifications.dead",
+      "destination_type": "queue",
+      "routing_key": "telegram.notifications.dead",
+      "arguments": {}
+    }
+  ]
+}

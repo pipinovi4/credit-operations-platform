@@ -1,0 +1,74 @@
+{% extends "email/base.html" %}
+
+{% block content %}
+<table width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td align="center">
+
+      <!-- Card -->
+      <table width="100%" style="max-width:500px;background:#ffffff;border-radius:16px;padding:30px;font-family:Arial, sans-serif;">
+
+        <!-- Logo / Title -->
+        <tr>
+          <td align="center" style="font-size:20px;font-weight:bold;color:#4f46e5;">
+            CREDIT OPERATIONS PLATFORM
+          </td>
+        </tr>
+
+        <!-- Spacer -->
+        <tr><td height="20"></td></tr>
+
+        <!-- Title -->
+        <tr>
+          <td align="center" style="font-size:22px;font-weight:bold;color:#111;">
+            Verification Code
+          </td>
+        </tr>
+
+        <tr><td height="10"></td></tr>
+
+        <!-- Subtitle -->
+        <tr>
+          <td align="center" style="color:#666;font-size:14px;">
+            Use this code to continue
+          </td>
+        </tr>
+
+        <tr><td height="25"></td></tr>
+
+        <!-- Code block -->
+        <tr>
+          <td align="center">
+            <table cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="
+                  background: linear-gradient(90deg, #6366f1, #3b82f6);
+                  color: white;
+                  font-size:28px;
+                  font-weight:bold;
+                  padding:14px 28px;
+                  border-radius:12px;
+                  letter-spacing:4px;
+                ">
+                  {{ code }}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr><td height="25"></td></tr>
+
+        <!-- Expire -->
+        <tr>
+          <td align="center" style="color:#999;font-size:12px;">
+            This code expires in 10 minutes
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+{% endblock %}

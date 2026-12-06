@@ -1,0 +1,46 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs / temporary files
+*.log
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Git
+.git/
+.gitignore
+
+# Tests (not required in production)
+tests/
+
+# Local env files
+.env
+.env.*
+
+# Frontend artifacts (as a precaution)
+node_modules/
+
+# Documentation and notes
+project_tree.txt
+tree.txt
+TASKS.md
+README.md
+
+# Alembic compiled artifacts (but keep versions .py for migrations!)
+db/alembic/versions/*.pyc
+
+__pycache__
+venv
+.env*
+tests
+docker-compose.dev.yml
+Dockerfile.dev
+

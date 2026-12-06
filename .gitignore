@@ -1,0 +1,42 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+minio_data/
+pgdata/
+
+# Logs
+*.log
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Frontend trash
+node_modules/
+
+# OS junk
+.DS_Store
+
+# Alembic — do not ignore alembic.ini or alembic/
+# Only cache files may be ignored:
+alembic/__pycache__/
+alembic/versions/__pycache__/
+
+# Local dumps
+*.dump
+*.sql.gz
+
+# Test caches
+.pytest_cache/
+coverage/
+.next/

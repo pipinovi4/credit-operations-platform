@@ -1,0 +1,225 @@
+# ------------------------------------------------------------------
+# Production CI/CD pipeline — DISABLED in the public demo.
+#
+# Kept for reference: it built Docker images for the frontend, backend
+# and bot, pushed them to Docker Hub and deployed them to a VPS over SSH.
+# GitHub Actions ignores this file (it does not end in .yml/.yaml).
+# To re-enable: uncomment the lines below and rename it back to deploy.yml.
+# ------------------------------------------------------------------
+
+# name: Deploy to Production
+#
+# on:
+#   push:
+#     branches: [ main ]
+#     paths-ignore:
+#       - "**/*.dev.*"
+#       - "**/docker-compose.dev.yml"
+#       - "**/Dockerfile.dev"
+#       - "**/nginx.dev.conf"
+#       - "**/.env.dev"
+#       - "pgdata/**"
+#       - "**/*.test.*"
+#   workflow_dispatch:
+#
+# concurrency:
+#   group: deploy-production
+#   cancel-in-progress: true
+#
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 25
+#
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
+#
+#       - name: Detect changed paths
+#         id: changes
+#         uses: dorny/paths-filter@v3
+#         with:
+#           filters: |
+#             frontend:
+#               - 'frontend/**'
+#             backend:
+#               - 'backend/**'
+#             bot:
+#               - 'bot/**'
+#             compose:
+#               - 'docker-compose.prod.yml'
+#               - '.github/workflows/**'
+#
+#       - name: Precheck SSH connectivity
+#         uses: appleboy/ssh-action@v1.2.0
+#         with:
+#           host: ${{ secrets.SERVER_HOST }}
+#           username: ${{ secrets.SERVER_USER }}
+#           key: ${{ secrets.SERVER_SSH_KEY }}
+#           port: 22
+#           command_timeout: 15s
+#           timeout: 30s
+#           script: |
+#             set -e
+#             echo "✅ SSH OK on $(hostname)"
+#             whoami
+#             test -d /opt/credit-operations-platform
+#
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v3
+#
+#       - name: Login to Docker Hub
+#         uses: docker/login-action@v3
+#         with:
+#           username: ${{ secrets.DOCKERHUB_USERNAME }}
+#           password: ${{ secrets.DOCKERHUB_TOKEN }}
+#
+#       - name: Docker meta (frontend)
+#         id: meta_front
+#         if: steps.changes.outputs.frontend == 'true'
+#         uses: docker/metadata-action@v5
+#         with:
+#           images: ${{ secrets.DOCKERHUB_USERNAME }}/credit-operations-platform-frontend
+#           tags: |
+#             type=raw,value=latest
+#             type=sha,format=long
+#
+#       - name: Docker meta (backend)
+#         id: meta_back
+#         if: steps.changes.outputs.backend == 'true'
+#         uses: docker/metadata-action@v5
+#         with:
+#           images: ${{ secrets.DOCKERHUB_USERNAME }}/credit-operations-platform-backend
+#           tags: |
+#             type=raw,value=latest
+#             type=sha,format=long
+#
+#       - name: Docker meta (bot)
+#         id: meta_bot
+#         if: steps.changes.outputs.bot == 'true'
+#         uses: docker/metadata-action@v5
+#         with:
+#           images: ${{ secrets.DOCKERHUB_USERNAME }}/credit-operations-platform-bot
+#           tags: |
+#             type=raw,value=latest
+#             type=sha,format=long
+#
+#       - name: Build & Push Frontend
+#         if: steps.changes.outputs.frontend == 'true'
+#         uses: docker/build-push-action@v6
+#         with:
+#           context: ./frontend
+#           push: true
+#           tags: ${{ steps.meta_front.outputs.tags }}
+#           labels: ${{ steps.meta_front.outputs.labels }}
+#           build-args: |
+#             NEXT_PUBLIC_API_URL=${{ vars.PUBLIC_BASE_URL }}
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
+#
+#       - name: Build & Push Backend
+#         if: steps.changes.outputs.backend == 'true'
+#         uses: docker/build-push-action@v6
+#         with:
+#           context: ./backend
+#           push: true
+#           tags: ${{ steps.meta_back.outputs.tags }}
+#           labels: ${{ steps.meta_back.outputs.labels }}
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
+#
+#       - name: Build & Push Bot
+#         if: steps.changes.outputs.bot == 'true'
+#         uses: docker/build-push-action@v6
+#         with:
+#           context: ./bot
+#           push: true
+#           tags: ${{ steps.meta_bot.outputs.tags }}
+#           labels: ${{ steps.meta_bot.outputs.labels }}
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
+#
+#       # 👇 Always upload the Compose file; it is small and avoids synchronization issues
+#       - name: Upload docker-compose.prod.yml
+#         uses: appleboy/scp-action@v0.1.7
+#         with:
+#           host: ${{ secrets.SERVER_HOST }}
+#           username: ${{ secrets.SERVER_USER }}
+#           key: ${{ secrets.SERVER_SSH_KEY }}
+#           port: 22
+#           source: "docker-compose.prod.yml"
+#           target: "/opt/credit-operations-platform"
+#           overwrite: true
+#           timeout: 60s
+#
+#       - name: Deploy on VPS (with migrations)
+#         uses: appleboy/ssh-action@v1.2.0
+#         with:
+#           host: ${{ secrets.SERVER_HOST }}
+#           username: ${{ secrets.SERVER_USER }}
+#           key: ${{ secrets.SERVER_SSH_KEY }}
+#           port: 22
+#           command_timeout: 15m
+#           timeout: 60s
+#           script: |
+#             set -euo pipefail
+#             cd /opt/credit-operations-platform
+#
+#             test -f .env.prod || (echo "❌ Missing /opt/credit-operations-platform/.env.prod" && exit 1)
+#
+#             echo "➡️ Pull images"
+#             docker compose --env-file .env.prod -f docker-compose.prod.yml pull
+#
+#             echo "➡️ Up services (no down)"
+#             docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --remove-orphans
+#
+#             echo "➡️ Wait backend container to be Up"
+#             for i in {1..40}; do
+#               if docker compose --env-file .env.prod -f docker-compose.prod.yml ps backend | grep -q "Up"; then
+#                 echo "✅ Backend is Up"
+#                 break
+#               fi
+#               echo "⏳ waiting backend... ($i/40)"
+#               sleep 2
+#               if [ "$i" -eq 40 ]; then
+#                 echo "❌ Backend did not start. Logs:"
+#                 docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail=200 backend || true
+#                 exit 1
+#               fi
+#             done
+#
+#             echo "➡️ Run migrations (alembic upgrade head)"
+#             # -T to avoid requiring a TTY in GitHub Actions
+#             if ! docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T backend alembic upgrade head; then
+#               echo "❌ Alembic failed. Backend logs:"
+#               docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail=200 backend || true
+#               exit 1
+#             fi
+#             echo "✅ Alembic OK"
+#
+#             echo "➡️ Show status"
+#             docker compose --env-file .env.prod -f docker-compose.prod.yml ps
+#
+#             echo "➡️ Local health (backend direct)"
+#             curl -fsSL "http://127.0.0.1:8000/api/system/ping" >/dev/null || true
+#
+#             echo "➡️ Public health (via domain)"
+#             HEALTH_URL="${{ vars.PUBLIC_BASE_URL }}/api/system/ping"
+#             for i in {1..40}; do
+#               if curl -fsSL "$HEALTH_URL" >/dev/null; then
+#                 echo "✅ Health OK"
+#                 break
+#               fi
+#               echo "⏳ Waiting for health... ($i/40)"
+#               sleep 3
+#               if [ "$i" -eq 40 ]; then
+#                 echo "❌ Health check failed. Last logs:"
+#                 docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail=200 || true
+#                 exit 1
+#               fi
+#             done
+#
+#             echo "➡️ Cleanup dangling images only"
+#             docker image prune -f
+#
+#             echo "✅ Deploy completed"

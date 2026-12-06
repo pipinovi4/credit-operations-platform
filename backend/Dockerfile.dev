@@ -1,0 +1,29 @@
+# ---------- DEV ENVIRONMENT ----------
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+
+WORKDIR /app
+
+# 1️⃣ Install system dependencies (libpq-dev in particular)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# 2️⃣ Copy requirements
+COPY requirements.txt .
+
+# 3️⃣ Install all Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN pip install minio
+
+# 4️⃣ Copy the source code
+COPY . .
+
+# 5️⃣ Dev server — uvicorn with hot reload
+EXPOSE 8000
+CMD ["uvicorn", "main:application", "--host", "0.0.0.0", "--port", "8000", "--reload"]
