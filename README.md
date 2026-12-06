@@ -10,7 +10,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-| 251 | 18 | 4 | 6 | 3 |
+| 240+ | 18 | 4 | 6 | 3 |
 |:---:|:---:|:---:|:---:|:---:|
 | REST endpoints | database tables | staff roles with RBAC | bot languages | deployable services |
 
@@ -20,6 +20,8 @@
 > - removed the client's name, branding, domains, social links and infrastructure identifiers;
 > - replaced legal documents with demo text and added a fictional seed dataset;
 > - disabled the production CI/CD pipeline and published the code without its git history.
+>
+> Git history was reset when the project was anonymized; the original development history is private.
 >
 > No real customer data, credentials or business secrets are included. The architecture, the domain logic and the engineering decisions are what I built for production.
 
@@ -46,7 +48,7 @@ flowchart LR
     Staff(["🧑‍💼 Staff<br/>admin · team lead · worker · broker"]) --> Nginx["Nginx"]
     Nginx --> FE["🖥️ Next.js dashboard<br/>React Query"]
     Nginx --> API
-    FE -->|"REST, cookie JWT"| API["⚡ FastAPI backend<br/>251 endpoints · RBAC"]
+    FE -->|"REST, cookie JWT"| API["⚡ FastAPI backend<br/>240+ endpoints · RBAC"]
     Bot -->|"REST (httpx)"| API
     API <--> DB[("🐘 PostgreSQL<br/>SQLAlchemy async · Alembic")]
     API <--> S3[("🪣 MinIO / S3<br/>documents")]
@@ -110,7 +112,7 @@ Each role has its own dashboard router, and access is checked on the server for 
 
 ## Engineering highlights
 
-- **Generic CRUD layer.** Router factories combine role-specific models, schemas, services and filters, so most of the 251 endpoints are declared once and generated per role.
+- **Generic CRUD layer.** Router factories combine role-specific models, schemas, services and filters, so most of the 240+ endpoints are declared once and generated per role.
 - **Auth.** JWT access and refresh tokens in HTTP-only cookies, invite-only registration, email verification, password reset and change of email, rate limiting (slowapi) and WebSocket authentication middleware.
 - **Polymorphic users.** Admin, team lead, worker and broker models share one `users` table through SQLAlchemy joined-table inheritance.
 - **Flexible applications.** Questionnaire answers live in PostgreSQL JSONB, because the set of fields depends on the country and on earlier answers. Assignments, credits, payments and reminders stay relational.
