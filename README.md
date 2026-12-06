@@ -155,7 +155,7 @@ docker compose --env-file .env -f docker-compose.dev.yml exec backend python -m 
 docker compose --env-file .env -f docker-compose.dev.yml exec backend python -m scripts.seed_demo
 ```
 
-Open **http://localhost** and sign in with one of the demo accounts below.
+Open **http://localhost** and sign in with one of the demo accounts below. The interactive API docs (Swagger UI) are at **http://localhost/docs**.
 
 The Telegram bot needs its own token: create a bot with [@BotFather](https://t.me/BotFather) and set `TELEGRAM_BOT_TOKEN` in `.env`. Everything else works without it. Emails (verification codes, invites) are written to the backend log, because `EMAIL_BACKEND=console` is set in `.env`.
 
